@@ -38,7 +38,7 @@
     ".NETCoreApp,Version=v10.0": {
       "API_MiA.Tests/1.0.0": {
         "dependencies": {
-          "API_MiA": "1.0.0",
+          "API_MIA": "1.0.0",
           "FluentAssertions": "8.11.0",
           "Microsoft.AspNetCore.Mvc.Testing": "10.0.12",
           "Microsoft.NET.Test.Sdk": "17.14.1",
@@ -1096,7 +1096,7 @@
           "lib/net7.0/ZstdSharp.dll": {}
         }
       },
-      "API_MiA/1.0.0": {
+      "API_MIA/1.0.0": {
         "dependencies": {
           "AutoMapper": "12.0.1",
           "AutoMapper.Extensions.Microsoft.DependencyInjection": "12.0.1",
@@ -1109,13 +1109,13 @@
           "System.IdentityModel.Tokens.Jwt": "8.23.0"
         },
         "runtime": {
-          "API_MiA.dll": {
+          "API_MIA.dll": {
             "assemblyVersion": "1.0.0.0",
             "fileVersion": "1.0.0.0"
           }
         },
         "compile": {
-          "API_MiA.dll": {}
+          "API_MIA.dll": {}
         }
       },
       "Microsoft.AspNetCore.Antiforgery/10.0.0.0": {
@@ -3495,7 +3495,7 @@
       "path": "zstdsharp.port/0.7.3",
       "hashPath": "zstdsharp.port.0.7.3.nupkg.sha512"
     },
-    "API_MiA/1.0.0": {
+    "API_MIA/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

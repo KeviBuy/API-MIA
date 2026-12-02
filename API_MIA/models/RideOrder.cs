@@ -19,7 +19,7 @@ namespace ЛР3_МіА._АПІшка.models
         public double DropoffLongitude { get; set; }
 
         public double DistanceKm { get; set; }
-        public CarClass RequestedClass { get; set; }
+        public CarClass RequestedClass { get; set; } = CarClass.Standard;
         public RideStatus Status { get; set; } = RideStatus.Searching;
 
         public double BasePrice { get; set; }

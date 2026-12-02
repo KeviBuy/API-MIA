@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ЛР3_МіА._АПІшка.models;
+using ЛР3_МіА._АПІшка.Services.Tariffs;
 
 public interface IRideOrderService
 {
@@ -11,6 +12,8 @@ public interface IRideOrderService
     Task<object> CreateAsync(RideOrder rideOrder);
     Task UpdateAsync(string id, RideOrder updatedRideOrder);
     Task DeleteAsync(string id);
+
+    RidePriceEstimate EstimateRidePrice(CarClass carClass, double distanceKm, double surgeMultiplier = 1.0);
 
     Task<object> AcceptRideOrderAsync(string rideOrderId, string driverId);
     Task<object> DriverArrivedAsync(string rideOrderId);
@@ -31,12 +34,24 @@ public class RideOrderService : IRideOrderService
     private readonly IRideOrderRepository _rideOrderRepository;
     private readonly IDriverRepository _driverRepository;
     private readonly IPassengerRepository _passengerRepository;
+    private readonly IRideTariffCreatorProvider _tariffCreatorProvider;
 
-    public RideOrderService(IRideOrderRepository rideOrderRepository, IDriverRepository driverRepository, IPassengerRepository passengerRepository)
+    public RideOrderService(
+        IRideOrderRepository rideOrderRepository,
+        IDriverRepository driverRepository,
+        IPassengerRepository passengerRepository,
+        IRideTariffCreatorProvider? tariffCreatorProvider = null)
     {
         _rideOrderRepository = rideOrderRepository;
         _driverRepository = driverRepository;
         _passengerRepository = passengerRepository;
+        _tariffCreatorProvider = tariffCreatorProvider ?? new RideTariffCreatorProvider();
+    }
+
+    public RidePriceEstimate EstimateRidePrice(CarClass carClass, double distanceKm, double surgeMultiplier = 1.0)
+    {
+        var creator = _tariffCreatorProvider.GetCreator(carClass);
+        return creator.EstimateRide(distanceKm, surgeMultiplier);
     }
 
     public async Task<List<RideOrder>> GetAllAsync() =>
@@ -60,9 +75,10 @@ public class RideOrderService : IRideOrderService
         if (hasActiveRide)
             throw new Exception("У пасажира вже є активна поїздка.");
 
-        // price
-        rideOrder.BasePrice = 40.0 + (rideOrder.DistanceKm * 12.0);
-        rideOrder.FinalPrice = rideOrder.BasePrice * rideOrder.SurgeMultiplier;
+        // Використання Factory Method для розрахунку тарифу та радіуса пошуку відповідно до класу авто
+        var tariffHandler = _tariffCreatorProvider.GetCreator(rideOrder.RequestedClass).CreateTariffHandler();
+        rideOrder.BasePrice = tariffHandler.CalculateBasePrice(rideOrder.DistanceKm);
+        rideOrder.FinalPrice = tariffHandler.CalculateFinalPrice(rideOrder.BasePrice, rideOrder.SurgeMultiplier);
         rideOrder.Status = RideStatus.Searching;
 
         // search drivers
@@ -70,7 +86,7 @@ public class RideOrderService : IRideOrderService
         eligibleDrivers = eligibleDrivers.Where(d =>
             d.Status == DriverStatus.Online &&
             d.Class == rideOrder.RequestedClass &&
-            CalculateDistance(rideOrder.PickupLatitude, rideOrder.PickupLongitude, d.CurrentLatitude, d.CurrentLongitude) <= 3.0
+            CalculateDistance(rideOrder.PickupLatitude, rideOrder.PickupLongitude, d.CurrentLatitude, d.CurrentLongitude) <= tariffHandler.SearchRadiusKm
         ).ToList();
 
         await _rideOrderRepository.CreateAsync(rideOrder);
@@ -147,11 +163,12 @@ public class RideOrderService : IRideOrderService
         if (rideOrder.Status != RideStatus.DriverAssigned)
             throw new Exception("Статус замовлення не дозволяє відзначити прибуття водія");
 
+        var tariffHandler = _tariffCreatorProvider.GetCreator(rideOrder.RequestedClass).CreateTariffHandler();
         rideOrder.Status = RideStatus.Arrived;
         rideOrder.ArrivedAt = DateTime.UtcNow;
         await _rideOrderRepository.UpdateAsync(rideOrder);
 
-        return new { Message = "Водій прибув на точку. Активовано 3 хвилини безкоштовного очікування.", RideOrder = rideOrder };
+        return new { Message = $"Водій прибув на точку. Активовано {tariffHandler.FreeWaitingMinutes} хвилини безкоштовного очікування.", RideOrder = rideOrder };
     }
 
     public async Task<object> CompleteRideOrderAsync(string rideOrderId)
@@ -169,12 +186,12 @@ public class RideOrderService : IRideOrderService
         if (passenger == null || driver == null)
             throw new Exception("Пасажир або водій не знайдені");
 
+        var tariffHandler = _tariffCreatorProvider.GetCreator(rideOrder.RequestedClass).CreateTariffHandler();
         double extraWaitingTimeFee = 0.0;
         if (rideOrder.Status == RideStatus.Arrived && rideOrder.ArrivedAt.HasValue)
         {
             var waitingTime = (DateTime.UtcNow - rideOrder.ArrivedAt.Value).TotalMinutes;
-            if (waitingTime > 3.0)
-                extraWaitingTimeFee = Math.Ceiling(waitingTime - 3.0) * 3.0;
+            extraWaitingTimeFee = tariffHandler.CalculateWaitingFee(waitingTime);
         }
 
         double totalToPay = rideOrder.FinalPrice + extraWaitingTimeFee;
@@ -212,8 +229,10 @@ public class RideOrderService : IRideOrderService
         if (driver != null)
             driver.Status = DriverStatus.Online;
 
-        if (cancelByPassenger && rideOrder.Status == RideStatus.DriverAssigned)
-            passenger.Balance -= 40.0;
+        var tariffHandler = _tariffCreatorProvider.GetCreator(rideOrder.RequestedClass).CreateTariffHandler();
+        bool hasCancellationFee = cancelByPassenger && rideOrder.Status == RideStatus.DriverAssigned;
+        if (hasCancellationFee)
+            passenger.Balance -= tariffHandler.CancellationFee;
 
         passenger.BlockedBalance -= rideOrder.FinalPrice;
 
@@ -225,7 +244,7 @@ public class RideOrderService : IRideOrderService
             await _driverRepository.UpdateAsync(driver);
         await _rideOrderRepository.UpdateAsync(rideOrder);
 
-        return new { Message = (cancelByPassenger && rideOrder.Status == RideStatus.DriverAssigned) ? "Поїздку скасовано. З пасажира стягнуто штраф 40 грн на користь водія." : "Поїздку скасовано.", RideOrder = rideOrder, Passenger = passenger, Driver = driver };
+        return new { Message = hasCancellationFee ? $"Поїздку скасовано. З пасажира стягнуто штраф {tariffHandler.CancellationFee} грн на користь водія." : "Поїздку скасовано.", RideOrder = rideOrder, Passenger = passenger, Driver = driver };
     }
 
     #region Нові методи обчислень та агрегацій за допомогою LINQ (Завдання 2)

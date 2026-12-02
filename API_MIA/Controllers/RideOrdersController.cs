@@ -32,6 +32,24 @@
             return order == null ? NotFound("Замовлення не знайдено") : Ok(order);
         }
 
+        // Попередній розрахунок тарифу через Factory Method залежно від класу авто
+        [HttpGet("estimate")]
+        public IActionResult EstimatePrice(
+            [FromQuery] CarClass carClass,
+            [FromQuery] double distanceKm,
+            [FromQuery] double surgeMultiplier = 1.0)
+        {
+            try
+            {
+                var estimate = _rideOrderService.EstimateRidePrice(carClass, distanceKm, surgeMultiplier);
+                return Ok(estimate);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         //Створення замовлення та радіальний пошук найближчого водія
         [HttpPost("create-order")]
         public async Task<IActionResult> CreateOrder([FromBody] RideOrder order)
