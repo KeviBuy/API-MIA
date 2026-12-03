@@ -1,10 +1,12 @@
 using AutoMapper;
 using ЛР3_МіА._АПІшка.models;
+using ЛР3_МіА._АПІшка.Services.MapMarkers;
 
 public interface IDriverService
 {
     Task<List<DriverDto>> GetAllDriversAsync();
     Task<DriverDto?> GetDriverByIdAsync(string id);
+    Task<DriverMapResponseDto> GetDriverMapMarkersAsync(bool onlineOnly = false);
     Task CreateAsync(DriverCreateDto createDto);
     Task UpdateAsync(string id, DriverUpdateDto updateDto);
     Task DeleteAsync(string id);
@@ -15,12 +17,42 @@ public class DriverService : IDriverService
     private readonly IDriverRepository _driverRepository;
     private readonly IMapper _mapper;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IDriverMarkerStyleFactory _markerStyleFactory;
 
-    public DriverService(IDriverRepository driverRepository, IMapper mapper, IPasswordHasher passwordHasher)
+    public DriverService(
+        IDriverRepository driverRepository,
+        IMapper mapper,
+        IPasswordHasher passwordHasher,
+        IDriverMarkerStyleFactory? markerStyleFactory = null)
     {
         _driverRepository = driverRepository;
         _mapper = mapper;
         _passwordHasher = passwordHasher;
+        _markerStyleFactory = markerStyleFactory ?? new DriverMarkerStyleFactory();
+    }
+
+    public async Task<DriverMapResponseDto> GetDriverMapMarkersAsync(bool onlineOnly = false)
+    {
+        var drivers = await _driverRepository.GetAllAsync();
+        if (onlineOnly)
+            drivers = drivers.Where(d => d.Status == DriverStatus.Online).ToList();
+
+        var markers = drivers
+            .Select(d =>
+            {
+                var style = _markerStyleFactory.GetStyle(d.Class, d.Status);
+                var context = new DriverMapContext(
+                    d.Id,
+                    d.FullName,
+                    d.CarPlate,
+                    d.CurrentLatitude,
+                    d.CurrentLongitude,
+                    style);
+                return context.ToMapMarkerDto();
+            })
+            .ToList();
+
+        return new DriverMapResponseDto(markers.Count, _markerStyleFactory.CachedStylesCount, markers);
     }
 
     public async Task<List<DriverDto>> GetAllDriversAsync()

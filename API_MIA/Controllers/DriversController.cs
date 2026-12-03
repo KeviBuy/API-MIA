@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ЛР3_МіА._АПІшка.models;
+using ЛР3_МіА._АПІшка.Services.MapMarkers;
 
 namespace RideHailingApi.Controllers;
 
@@ -20,6 +21,15 @@ public class DriversController : ControllerBase
     [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<List<DriverDto>>> GetAll() => Ok(await _driverService.GetAllDriversAsync());
+
+    // Отримання маркерів водіїв на карті з використанням патерну Flyweight
+    [AllowAnonymous]
+    [HttpGet("map-markers")]
+    public async Task<ActionResult<DriverMapResponseDto>> GetMapMarkers([FromQuery] bool onlineOnly = false)
+    {
+        var result = await _driverService.GetDriverMapMarkersAsync(onlineOnly);
+        return Ok(result);
+    }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<DriverDto>> GetById(string id)

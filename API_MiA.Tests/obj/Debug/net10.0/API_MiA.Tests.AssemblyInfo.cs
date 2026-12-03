@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("API_MiA.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+55eb1b65b520b888760e94a6294d4d1e781d76ea")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
 [assembly: System.Reflection.AssemblyProductAttribute("API_MiA.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("API_MiA.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

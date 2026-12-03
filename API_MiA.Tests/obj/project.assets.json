@@ -1464,7 +1464,7 @@
           "lib/net7.0/ZstdSharp.dll": {}
         }
       },
-      "API_MiA/1.0.0": {
+      "API_MIA/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
         "dependencies": {
@@ -1479,10 +1479,10 @@
           "System.IdentityModel.Tokens.Jwt": "8.23.0"
         },
         "compile": {
-          "bin/placeholder/API_MiA.dll": {}
+          "bin/placeholder/API_MIA.dll": {}
         },
         "runtime": {
-          "bin/placeholder/API_MiA.dll": {}
+          "bin/placeholder/API_MIA.dll": {}
         },
         "frameworkReferences": [
           "Microsoft.AspNetCore.App"
@@ -3815,15 +3815,15 @@
         "zstdsharp.port.nuspec"
       ]
     },
-    "API_MiA/1.0.0": {
+    "API_MIA/1.0.0": {
       "type": "project",
-      "path": "../API_MiA/API_MiA.csproj",
-      "msbuildProject": "../API_MiA/API_MiA.csproj"
+      "path": "../API_MIA/API_MIA.csproj",
+      "msbuildProject": "../API_MIA/API_MIA.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
-      "API_MiA >= 1.0.0",
+      "API_MIA >= 1.0.0",
       "FluentAssertions >= 8.11.0",
       "Microsoft.AspNetCore.Mvc.Testing >= 10.0.12",
       "Microsoft.NET.Test.Sdk >= 17.14.1",
@@ -3867,8 +3867,8 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "projectReferences": {
-            "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MiA\\API_MiA.csproj": {
-              "projectPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MiA\\API_MiA.csproj"
+            "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj": {
+              "projectPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj"
             }
           }
         }
