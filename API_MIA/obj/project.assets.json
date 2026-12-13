@@ -1155,11 +1155,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj",
+      "projectUniqueName": "C:\\Users\\kirri\\OneDrive\\Desktop\\3 КУРС\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj",
       "projectName": "API_MIA",
-      "projectPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj",
+      "projectPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\3 КУРС\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\API_MIA.csproj",
       "packagesPath": "C:\\Users\\kirri\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\obj\\",
+      "outputPath": "C:\\Users\\kirri\\OneDrive\\Desktop\\3 КУРС\\Моделювання та Аналіз\\Проекты\\API\\API_MIA\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1701,6 +1701,16 @@
       "warningLevel": 1,
       "message": "У пакета \"AutoMapper\" 12.0.1 есть известная уязвимость https://github.com/advisories/GHSA-rvv3-g6hj-g44x (уровень серьезности: высокий)",
       "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "У пакета \"Microsoft.Bcl.Cryptography\" 10.0.2 есть известная уязвимость https://github.com/advisories/GHSA-jhxf-6qff-p2jg (уровень серьезности: высокий)",
+      "libraryId": "Microsoft.Bcl.Cryptography",
       "targetGraphs": [
         "net10.0"
       ]

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ЛР3_МіА._АПІшка.models;
 using ЛР3_МіА._АПІшка.Services.Tariffs;
+using ЛР3_МіА._АПІшка.Services.Dispatch;
 
 public interface IRideOrderService
 {
@@ -14,6 +15,7 @@ public interface IRideOrderService
     Task DeleteAsync(string id);
 
     RidePriceEstimate EstimateRidePrice(CarClass carClass, double distanceKm, double surgeMultiplier = 1.0);
+    Task<object> MatchDriversAsync(string rideOrderId, string strategyName = "nearest");
 
     Task<object> AcceptRideOrderAsync(string rideOrderId, string driverId);
     Task<object> DriverArrivedAsync(string rideOrderId);
@@ -35,17 +37,60 @@ public class RideOrderService : IRideOrderService
     private readonly IDriverRepository _driverRepository;
     private readonly IPassengerRepository _passengerRepository;
     private readonly IRideTariffCreatorProvider _tariffCreatorProvider;
+    private readonly IDriverDispatchContext _dispatchContext;
+    private readonly IReadOnlyDictionary<string, IDriverSelectionStrategy> _strategies;
 
     public RideOrderService(
         IRideOrderRepository rideOrderRepository,
         IDriverRepository driverRepository,
         IPassengerRepository passengerRepository,
-        IRideTariffCreatorProvider? tariffCreatorProvider = null)
+        IRideTariffCreatorProvider? tariffCreatorProvider = null,
+        IDriverDispatchContext? dispatchContext = null,
+        IEnumerable<IDriverSelectionStrategy>? strategies = null)
     {
         _rideOrderRepository = rideOrderRepository;
         _driverRepository = driverRepository;
         _passengerRepository = passengerRepository;
         _tariffCreatorProvider = tariffCreatorProvider ?? new RideTariffCreatorProvider();
+        _dispatchContext = dispatchContext ?? new DriverDispatchContext();
+
+        var availableStrategies = strategies ?? new IDriverSelectionStrategy[]
+        {
+            new NearestDriverSelectionStrategy(),
+            new PremiumFirstDriverSelectionStrategy()
+        };
+        _strategies = availableStrategies.ToDictionary(s => s.StrategyName, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public async Task<object> MatchDriversAsync(string rideOrderId, string strategyName = "nearest")
+    {
+        var rideOrder = await _rideOrderRepository.GetByIdAsync(rideOrderId);
+        if (rideOrder == null)
+            throw new Exception("Замовлення не знайдено");
+
+        if (!_strategies.TryGetValue(strategyName, out var strategy))
+            throw new ArgumentException($"Невідома стратегія підбору водіїв: {strategyName}", nameof(strategyName));
+
+        _dispatchContext.SetStrategy(strategy);
+
+        var onlineDrivers = (await _driverRepository.GetAllAsync())
+            .Where(d => d.Status == DriverStatus.Online);
+
+        var matched = _dispatchContext.ExecuteSelection(onlineDrivers, rideOrder, CalculateDistance);
+
+        return new
+        {
+            Strategy = _dispatchContext.CurrentStrategyName,
+            RideOrderId = rideOrderId,
+            MatchedDrivers = matched.Select(d => new
+            {
+                d.Id,
+                d.FullName,
+                d.CarPlate,
+                d.Class,
+                DistanceKm = Math.Round(CalculateDistance(rideOrder.PickupLatitude, rideOrder.PickupLongitude, d.CurrentLatitude, d.CurrentLongitude), 2)
+            })
+        };
     }
 
     public RidePriceEstimate EstimateRidePrice(CarClass carClass, double distanceKm, double surgeMultiplier = 1.0)

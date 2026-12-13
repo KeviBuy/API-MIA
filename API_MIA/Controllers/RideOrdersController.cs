@@ -50,6 +50,22 @@
             }
         }
 
+        // Підбір водіїв для замовлення з використанням патерну Strategy (nearest / premium-first)
+        [AllowAnonymous]
+        [HttpGet("{orderId}/match-drivers")]
+        public async Task<IActionResult> MatchDrivers(string orderId, [FromQuery] string strategy = "nearest")
+        {
+            try
+            {
+                var result = await _rideOrderService.MatchDriversAsync(orderId, strategy);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         //Створення замовлення та радіальний пошук найближчого водія
         [HttpPost("create-order")]
         public async Task<IActionResult> CreateOrder([FromBody] RideOrder order)

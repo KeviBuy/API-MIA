@@ -5,6 +5,7 @@ using ЛР3_МіА._АПІшка.Validators;
 using ЛР3_МіА._АПІшка.models;
 using ЛР3_МіА._АПІшка.Services.Tariffs;
 using ЛР3_МіА._АПІшка.Services.MapMarkers;
+using ЛР3_МіА._АПІшка.Services.Dispatch;
 using MongoDB.Driver;
 using RideHailingApi.Controllers;
 using ЛР3_МіА._АПІшка.Controllers;
@@ -64,6 +65,11 @@ builder.Services.AddScoped<IValidator<RideOrder>, RideOrderValidator>();
 
 builder.Services.AddSingleton<IDriverMarkerStyleFactory, DriverMarkerStyleFactory>();
 builder.Services.AddScoped<IRideTariffCreatorProvider, RideTariffCreatorProvider>();
+builder.Services.AddScoped<IDriverSelectionStrategy, NearestDriverSelectionStrategy>();
+builder.Services.AddScoped<IDriverSelectionStrategy, PremiumFirstDriverSelectionStrategy>();
+// Явно задаємо стартову стратегію контексту, інакше DI підставить останню зареєстровану (PremiumFirst)
+builder.Services.AddScoped<IDriverDispatchContext>(_ =>
+    new DriverDispatchContext(new NearestDriverSelectionStrategy()));
 builder.Services.AddScoped<IRideOrderService, RideOrderService>();
 builder.Services.AddScoped<IPassengerService, PassengerService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
